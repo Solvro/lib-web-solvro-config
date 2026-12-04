@@ -251,7 +251,9 @@ export class TestEnvironment {
       appDir = true,
       srcDir = true,
       importAlias = "@/*",
-      nextVersion = "latest",
+      // TODO: Revert to "latest" once the stable templates stop using deprecated Image priority.
+      // v16.5.0-canary.74 template diff: https://github.com/vercel/next.js/pull/102403/files
+      nextVersion = "16.4.6",
     } = options;
 
     const flags = [
