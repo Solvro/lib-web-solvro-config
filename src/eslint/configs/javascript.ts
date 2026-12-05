@@ -139,6 +139,12 @@ export function javascript(): ConfigWithExtends[] {
           "error",
           "TSEnumDeclaration[const=true]",
           "TSExportAssignment",
+          {
+            // prefer-template only sees literals that are direct operands of `+`
+            selector:
+              "BinaryExpression[operator='+'] > :matches(ConditionalExpression, LogicalExpression):has(> Literal[raw=/^['\"]/])",
+            message: "Unexpected string concatenation. Use a template literal.",
+          },
         ],
         "no-self-assign": ["error", { props: true }],
         "no-self-compare": "error",
