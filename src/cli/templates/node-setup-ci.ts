@@ -11,12 +11,12 @@ export const nodeSetupCi = ({
   pnpmVersion?: string;
 }) => `\
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 ${manager.name === "pnpm" ? pnpmSetupCi({ pnpmVersion }) : ""}
       - name: Setup node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${nodeVersion}
           cache: "${manager.name}"`;
