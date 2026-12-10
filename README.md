@@ -63,6 +63,8 @@ Aby użyć configu dodaj to pole w `package.json`:
 }
 ```
 
+Przy używaniu pnpm kreator dodaje też `pnpm-lock.yaml` do `.prettierignore` (tworzy plik, jeśli go nie ma).
+
 ## ESLint
 
 Wymagany jest `eslint` w wersji `9` oraz package.json powinien mieć pole
