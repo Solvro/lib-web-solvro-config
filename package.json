@@ -85,7 +85,7 @@
     "@nelsonlaidev/eslint-plugin": "^0.2.5",
     "@solvro/utils": "^1.6.0",
     "@tanstack/eslint-plugin-query": "^5.101.4",
-    "@trivago/prettier-plugin-sort-imports": "^6.0.2",
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
     "@typescript-eslint/eslint-plugin": "^8.72.2",
     "@vitest/eslint-plugin": "^1.6.27",
     "commander": "^15.0.0",
