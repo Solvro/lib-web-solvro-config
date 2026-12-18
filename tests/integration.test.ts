@@ -132,6 +132,12 @@ describe("Next.js Integration Tests", () => {
     expect(eslintConfig).toContain("solvro()");
 
     expect(packageJson).toContain('"prettier": "@solvro/config/prettier"');
+
+    if (getCurrentPackageManager().name === "pnpm") {
+      expect(env.readFile(appPath, ".prettierignore")).toContain(
+        "pnpm-lock.yaml",
+      );
+    }
   });
 });
 
