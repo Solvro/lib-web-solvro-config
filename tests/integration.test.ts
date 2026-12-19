@@ -119,6 +119,9 @@ describe("Next.js Integration Tests", () => {
     expect(env.hasPackageJsonField(appPath, "prettier")).toBe(true);
     expect(env.fileExists(appPath, "package.json")).toBe(true);
     expect(env.fileExists(appPath, "next.config.ts")).toBe(true);
+    expect(env.readFile(appPath, ".github/workflows/ci.yml")).toContain(
+      `node-version: ${process.versions.node}\n`,
+    );
 
     const packageJson = env.readFile(appPath, "package.json");
     expect(packageJson).toContain("@solvro/config");
