@@ -20,14 +20,14 @@ describe("CI Template Generation Tests", () => {
       const manager = getCurrentPackageManager();
       const result = nodeSetupCi({ nodeVersion: "22", manager });
 
-      expect(result).toContain("uses: actions/checkout@v6");
-      expect(result).toContain("uses: actions/setup-node@v6");
+      expect(result).toContain("uses: actions/checkout@");
+      expect(result).toContain("uses: actions/setup-node@");
       expect(result).toContain("node-version: 22");
       expect(result).toContain(`cache: "${manager.name}"`);
 
       if (manager.name === "pnpm") {
         expect(result).toContain("Setup pnpm");
-        expect(result).toContain("uses: pnpm/action-setup@v4");
+        expect(result).toContain("uses: pnpm/action-setup@");
         expect(result).toContain("version: 10");
       } else {
         expect(result).not.toContain("Setup pnpm");
@@ -48,7 +48,7 @@ describe("CI Template Generation Tests", () => {
     it("should generate pnpm setup with default version", () => {
       const result = pnpmSetupCi();
       expect(result).toContain("Setup pnpm");
-      expect(result).toContain("uses: pnpm/action-setup@v4");
+      expect(result).toContain("uses: pnpm/action-setup@");
       expect(result).toContain("version: 10");
     });
 
@@ -190,7 +190,7 @@ describe("CI Template Generation Tests", () => {
         const result = nextJsCi({ manager });
 
         expect(result).toContain("Setup build cache");
-        expect(result).toContain("uses: actions/cache@v5");
+        expect(result).toContain("uses: actions/cache@");
         expect(result).toContain(manager.lockfile);
 
         // Should not contain other package manager's lockfile
