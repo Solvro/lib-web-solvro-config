@@ -23,6 +23,7 @@ export const installGithubActions = async () => {
 
   const type = await packageJson.getProjectType();
   const manager = packageJson.manager;
+  const nodeVersion = process.versions.node;
 
   // Get pnpm version dynamically when using pnpm
   const pnpmVersion =
@@ -42,7 +43,7 @@ export const installGithubActions = async () => {
       await fs.writeFile(
         path.join(ghWorkflowsDirectory, "ci.yml"),
         adonisCi({
-          nodeVersion: "22",
+          nodeVersion,
           withCommitlint: isWithCommitlint,
           manager,
           pnpmVersion,
@@ -51,7 +52,7 @@ export const installGithubActions = async () => {
 
       await fs.writeFile(
         path.join(ghWorkflowsDirectory, "db.yml"),
-        adonisMigrationsCi({ nodeVersion: "22", manager, pnpmVersion }),
+        adonisMigrationsCi({ nodeVersion, manager, pnpmVersion }),
       );
       break;
     }
@@ -61,7 +62,7 @@ export const installGithubActions = async () => {
       await fs.writeFile(
         path.join(ghWorkflowsDirectory, "ci.yml"),
         reactCi({
-          nodeVersion: "22",
+          nodeVersion,
           withCommitlint: isWithCommitlint,
           usingNextJs: isUsingNextJs,
           manager,
@@ -92,7 +93,7 @@ export const installGithubActions = async () => {
       await fs.writeFile(
         path.join(ghWorkflowsDirectory, "ci.yml"),
         nestjsCi({
-          nodeVersion: "22",
+          nodeVersion,
           withCommitlint: isWithCommitlint,
           manager,
           pnpmVersion,
