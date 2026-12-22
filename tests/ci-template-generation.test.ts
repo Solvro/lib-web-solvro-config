@@ -1,6 +1,7 @@
 import { describe, expect, it, test } from "vitest";
 
 import { adonisCi } from "../src/cli/templates/adonis-ci";
+import { adonisMigrationsCi } from "../src/cli/templates/adonis-ci-migrations";
 import { commitLintCi } from "../src/cli/templates/commit-lint-ci";
 import { nestjsCi } from "../src/cli/templates/nestjs-ci";
 import { nextJsCi } from "../src/cli/templates/nextjs-ci";
@@ -292,16 +293,24 @@ describe("CI Template Generation Tests", () => {
       expect(result).toContain("steps:");
     });
 
-    test("should include required workflow triggers", () => {
-      const manager = getCurrentPackageManager();
-      const result = adonisCi({
+    test("should include required triggers and read-only permissions in every workflow", () => {
+      const options = {
         nodeVersion: "22",
         withCommitlint: false,
-        manager,
-      });
+        manager: getCurrentPackageManager(),
+      };
 
-      expect(result).toContain("pull_request:");
-      expect(result).toContain("push:");
+      for (const result of [
+        reactCi({ ...options, usingNextJs: false }),
+        nestjsCi(options),
+        adonisCi(options),
+        adonisMigrationsCi(options),
+      ]) {
+        expect(result).toContain("  pull_request:");
+        expect(result).toContain("  push:");
+        expect(result).toContain("  merge_group:");
+        expect(result).toContain("\npermissions:\n  contents: read\n\njobs:");
+      }
     });
 
     test("should include proper step ordering", () => {

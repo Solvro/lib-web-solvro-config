@@ -18,6 +18,10 @@ on:
   push:
     branches: ["main"]
   pull_request:
+  merge_group:
+
+permissions:
+  contents: read
 
 jobs:
   lint:
