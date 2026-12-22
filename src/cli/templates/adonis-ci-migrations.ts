@@ -16,6 +16,10 @@ on:
     branches: ["*"]
   push:
     branches: ["main"]
+  merge_group:
+
+permissions:
+  contents: read
 
 jobs:
   migration-check:
