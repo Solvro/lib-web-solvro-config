@@ -7,6 +7,9 @@ on:
   push:
     branches:
       - "**"
+      - "!main"
+      - "!beta"
+      - "!gh-readonly-queue/**"
     tags:
       - "!**"
 
