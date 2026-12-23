@@ -1,6 +1,7 @@
 import * as p from "@clack/prompts";
 import c from "picocolors";
 
+import { installSpec } from "../cli/get-solvro-config-install-tag";
 import type { PackageManagerConfig } from "../constants";
 import {
   PACKAGE_MANAGER_CONFIGS,
@@ -11,7 +12,7 @@ import { isSupportedPackageManager } from "./is-supported-package-manager";
 const hintInstallWithDetected = (manager: PackageManagerConfig) => `
 ${c.white(`Upewnij się, że używasz właściwej komendy. Spróbuj jeszcze raz za pomocą ${c.yellow(manager.name)}-a:`)}
 
-${c.cyan(`${manager.downloadExecute} @solvro/config@latest`)}`;
+${c.cyan(`${manager.downloadExecute} ${installSpec}`)}`;
 
 const warnUnsupported = (manager: string) => `
 ${c.white("@solvro/config obecnie działa tylko z następującymi menedżerami pakietów:")}

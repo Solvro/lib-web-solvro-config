@@ -4,14 +4,13 @@ import c from "picocolors";
 
 import { BUG_TRACKER_URL } from "../constants";
 import { confirmProjectType } from "../utils/confirm-project-type";
-import { getPackageVersion } from "../utils/get-package-info";
 import { hasUserConfirmed } from "../utils/has-user-confirmed";
 import { isGitClean } from "../utils/is-git-clean";
 import { isNonInteractive } from "../utils/is-non-interactive";
 import { PackageJson } from "../utils/package-json";
 import { printIntro } from "../utils/print-intro";
 import { printOutro } from "../utils/print-outro";
-import { getSolvroConfigInstallTag } from "./get-solvro-config-install-tag";
+import { cliVersion, installTag } from "./get-solvro-config-install-tag";
 import { installCommitLint } from "./install-commitlint";
 import { installEslint } from "./install-eslint";
 import { installGithubActions } from "./install-ga";
@@ -29,7 +28,7 @@ interface CliOptions {
 }
 
 // CLI setup
-const { version, versionParseError } = getPackageVersion();
+const { version, versionParseError } = cliVersion;
 const program = new Command();
 program
   .name("@solvro/config")
@@ -213,10 +212,15 @@ async function main() {
   }
 
   // Install the base package
+  const configSpec =
+    packageJson.json?.devDependencies?.["@solvro/config"] ??
+    packageJson.json?.dependencies?.["@solvro/config"];
+  const isLocalConfig = /^(?:file|link|workspace):/.test(configSpec ?? "");
   await packageJson.install("@solvro/config", {
     dev: true,
-    version: getSolvroConfigInstallTag(version ?? ""),
-    alwaysUpdate: !isNonInteractive,
+    version: installTag,
+    alwaysUpdate:
+      !isLocalConfig && (installTag === "beta" || !isNonInteractive),
   });
 
   // Install selected tools

@@ -1,6 +1,7 @@
 import * as p from "@clack/prompts";
 import c from "picocolors";
 
+import { installSpec } from "../cli/get-solvro-config-install-tag";
 import { BUG_TRACKER_URL } from "../constants";
 import {
   PACKAGE_MANAGER_CONFIGS,
@@ -27,7 +28,7 @@ ${formatLink(BUG_TRACKER_URL)}
 ${c.white(`W międzyczasie użyj innego menedżera:`)}
 
 ${Object.values(PACKAGE_MANAGER_CONFIGS)
-  .map((config) => c.cyan(`${config.downloadExecute} @solvro/config`))
+  .map((config) => c.cyan(`${config.downloadExecute} ${installSpec}`))
   .join(c.white("\nlub\n"))}`;
 
   p.cancel(warningMessage);
