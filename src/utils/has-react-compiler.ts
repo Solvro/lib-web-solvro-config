@@ -1,4 +1,5 @@
 import { createJiti } from "jiti";
+import { isPackageListedSync } from "local-pkg";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
@@ -9,15 +10,29 @@ interface NextConfig {
 
 const CONFIG_EXTENSIONS = ["js", "mjs", "cjs", "ts", "mts", "cts"];
 
-export async function hasNextReactCompiler(
+export async function hasReactCompiler(
+  isUsingNext: boolean,
   cwd = process.cwd(),
 ): Promise<boolean> {
+  const setting = isUsingNext
+    ? await getNextReactCompilerSetting(cwd)
+    : undefined;
+  return (
+    setting ??
+    (isPackageListedSync("babel-plugin-react-compiler", cwd) ||
+      isPackageListedSync("react-compiler-runtime", cwd))
+  );
+}
+
+async function getNextReactCompilerSetting(
+  cwd: string,
+): Promise<boolean | undefined> {
   const file = CONFIG_EXTENSIONS.map((extension) =>
     path.join(cwd, `next.config.${extension}`),
   ).find((candidate) => existsSync(candidate));
 
   if (file === undefined) {
-    return false;
+    return undefined;
   }
 
   try {
@@ -30,9 +45,10 @@ export async function hasNextReactCompiler(
         ? await loaded("phase-development-server", { defaultConfig: {} })
         : loaded;
     // `experimental.reactCompiler` is the pre-Next 16 location
-    return Boolean(config.reactCompiler ?? config.experimental?.reactCompiler);
+    const setting = config.reactCompiler ?? config.experimental?.reactCompiler;
+    return setting == null ? undefined : Boolean(setting);
   } catch {
     // an unloadable config must not break linting
-    return false;
+    return undefined;
   }
 }

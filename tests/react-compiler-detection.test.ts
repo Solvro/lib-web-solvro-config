@@ -1,19 +1,81 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
-import { hasNextReactCompiler } from "../src/utils/has-next-react-compiler";
+import { hasReactCompiler } from "../src/utils/has-react-compiler";
 
-async function detect(config?: string, file = "next.config.ts") {
+async function detect(
+  config?: string,
+  file = "next.config.ts",
+  devDependencies: Record<string, string> = { next: "16" },
+) {
   const dir = mkdtempSync(path.join(tmpdir(), "rc-"));
+  onTestFinished(() => rmSync(dir, { recursive: true }));
+  writeFileSync(
+    path.join(dir, "package.json"),
+    JSON.stringify({ devDependencies }),
+  );
   if (config !== undefined) {
     writeFileSync(path.join(dir, file), config);
   }
-  return hasNextReactCompiler(dir);
+  return hasReactCompiler("next" in devDependencies, dir);
 }
 
-describe("hasNextReactCompiler", () => {
+describe("hasReactCompiler", () => {
+  it("ignores a leftover Next.js config in Vite projects", async () => {
+    expect(
+      await detect(
+        "export default { reactCompiler: true };",
+        "next.config.mjs",
+        {
+          vite: "7",
+        },
+      ),
+    ).toBe(false);
+    expect(
+      await detect(
+        "export default { reactCompiler: false };",
+        "next.config.mjs",
+        {
+          vite: "7",
+          "babel-plugin-react-compiler": "1",
+        },
+      ),
+    ).toBe(true);
+  });
+
+  it("respects an explicit opt-out even when the compiler is installed", async () => {
+    expect(
+      await detect(
+        "export default { reactCompiler: false };",
+        "next.config.ts",
+        { next: "16", "babel-plugin-react-compiler": "1" },
+      ),
+    ).toBe(false);
+    expect(
+      await detect(
+        "module.exports = { experimental: { reactCompiler: false } };",
+        "next.config.js",
+        { next: "15", "react-compiler-runtime": "1" },
+      ),
+    ).toBe(false);
+  });
+
+  it("detects the compiler package without a Next.js setting", async () => {
+    expect(
+      await detect(undefined, undefined, {
+        "babel-plugin-react-compiler": "1",
+      }),
+    ).toBe(true);
+    expect(
+      await detect("export default {};", "next.config.ts", {
+        next: "16",
+        "react-compiler-runtime": "1",
+      }),
+    ).toBe(true);
+  });
+
   it("detects enabled compiler", async () => {
     expect(await detect("export default { reactCompiler: true };")).toBe(true);
     expect(
