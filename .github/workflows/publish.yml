@@ -10,7 +10,11 @@ on:
       - beta
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: write # to be able to publish a GitHub release

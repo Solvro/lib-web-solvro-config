@@ -6,10 +6,7 @@ permissions:
 on:
   pull_request:
   merge_group:
-  push:
-    branches:
-      - main
-      - beta
+  workflow_call:
   workflow_dispatch:
 
 jobs:
