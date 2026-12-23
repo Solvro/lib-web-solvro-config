@@ -1,7 +1,7 @@
 import type { ConfigWithExtends, Plugin } from "@eslint/config-helpers";
 import { getPackageInfoSync, isPackageListedSync } from "local-pkg";
 
-import { hasNextReactCompiler } from "../../utils/has-next-react-compiler";
+import { hasReactCompiler } from "../../utils/has-react-compiler";
 import {
   pluginNelsonLai,
   pluginQuery,
@@ -13,10 +13,6 @@ import {
 
 const nextJsPackages = ["next"];
 const vitePackages = ["vite"];
-const reactCompilerPackages = [
-  "babel-plugin-react-compiler",
-  "react-compiler-runtime",
-];
 
 /**
 eslint-plugin-react's own version detection uses `context.getFilename()`,
@@ -62,9 +58,7 @@ export async function react(): Promise<ConfigWithExtends[]> {
     );
   }
 
-  const isUsingReactCompiler =
-    reactCompilerPackages.some((index) => isPackageListedSync(index)) ||
-    (await hasNextReactCompiler());
+  const isUsingReactCompiler = await hasReactCompiler(isUsingNext);
 
   const viteConfig: ConfigWithExtends[] = [];
 
