@@ -4,18 +4,14 @@ import path from "node:path";
 
 import { projectRoot } from "../utils/git-root";
 import { PackageJson } from "../utils/package-json";
-import { installHusky } from "./install-husky";
 
 const packageJson = new PackageJson();
 
 export const installLintStaged = async () => {
+  await packageJson.install("lint-staged", { dev: true });
   await packageJson.load();
 
   assert.ok(packageJson.json !== null);
-
-  await installHusky();
-
-  await packageJson.install("lint-staged", { dev: true });
 
   await writeFile(
     path.join(projectRoot(), ".husky/pre-commit"),

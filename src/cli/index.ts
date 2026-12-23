@@ -15,6 +15,7 @@ import { getSolvroConfigInstallTag } from "./get-solvro-config-install-tag";
 import { installCommitLint } from "./install-commitlint";
 import { installEslint } from "./install-eslint";
 import { installGithubActions } from "./install-ga";
+import { installHusky } from "./install-husky";
 import { installLintStaged } from "./install-lint-staged";
 import { installPrettier } from "./install-prettier";
 
@@ -222,6 +223,13 @@ async function main() {
   // Install selected tools
   if (toolsToInstall.includes("eslint")) {
     await installEslint(isNonInteractive);
+  }
+
+  if (
+    toolsToInstall.includes("prettier") ||
+    toolsToInstall.includes("commitlint")
+  ) {
+    await installHusky();
   }
 
   if (toolsToInstall.includes("prettier")) {

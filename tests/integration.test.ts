@@ -285,26 +285,25 @@ describe("Vite Integration Tests", () => {
   });
 });
 
-describe("Commitlint Integration Tests", () => {
-  let testEnv: TestEnvironment;
+describe("Husky Integration Tests", () => {
+  let env: TestEnvironment;
+  let appPath: string;
   const packageManager = getCurrentPackageManager();
 
   beforeEach(async () => {
-    testEnv = new TestEnvironment("commitlint-integration");
+    env = new TestEnvironment("husky-integration");
+    await env.setup();
+    appPath = await env.createSimpleProject("husky-test-app");
+    env.writeFile(appPath, ".gitignore", "node_modules/\n*.tgz\n");
+    await env.installSolvroConfig(appPath);
+    await env.initGitRepo(appPath);
   });
 
   afterEach(() => {
-    testEnv?.cleanup();
+    env.cleanup();
   });
 
-  test(`should allow valid commit message through husky commit-msg hook with ${packageManager.name}`, async () => {
-    const env = testEnv;
-    await env.setup();
-
-    const appPath = await env.createNextjsApp("commitlint-test-app");
-    await env.installSolvroConfig(appPath);
-    await env.initGitRepo(appPath);
-
+  test(`should validate commit messages without a test script with ${packageManager.name}`, async () => {
     const output = await env.runSolvroConfig(appPath, [
       "--commitlint",
       "--force",
@@ -317,16 +316,7 @@ describe("Commitlint Integration Tests", () => {
       expectedGeneratedFiles: ["package.json", ".commitlintrc.js"],
     });
 
-    const packageJson = JSON.parse(env.readFile(appPath, "package.json")) as {
-      scripts?: Record<string, string>;
-    };
-    packageJson.scripts = packageJson.scripts ?? {};
-    packageJson.scripts.test = packageJson.scripts.test ?? "true";
-    env.writeFile(
-      appPath,
-      "package.json",
-      JSON.stringify(packageJson, null, 2),
-    );
+    expect(env.fileExists(appPath, ".husky/pre-commit")).toBe(false);
 
     await expectCommitlintHookToAllowMessage({
       env,
@@ -339,5 +329,43 @@ describe("Commitlint Integration Tests", () => {
       appPath,
       message: "invalid commit message",
     });
+  });
+
+  test("should initialize an existing Husky dependency and keep a custom prepare script", async () => {
+    await env.installPackage(appPath, "husky", true);
+    const manifest = JSON.parse(env.readFile(appPath, "package.json")) as {
+      scripts: Record<string, string>;
+    };
+    manifest.scripts.prepare = "echo custom-prepare";
+    env.writeFile(appPath, "package.json", JSON.stringify(manifest));
+    expect(env.fileExists(appPath, ".husky")).toBe(false);
+
+    await env.runSolvroConfig(appPath, ["--commitlint", "--force"]);
+
+    expect(JSON.parse(env.readFile(appPath, "package.json"))).toMatchObject({
+      scripts: { prepare: "echo custom-prepare" },
+    });
+    await expectCommitlintHookToRejectMessage({
+      env,
+      appPath,
+      message: "invalid commit message",
+    });
+  });
+
+  test("should keep Husky and format staged files when lint-staged is already installed", async () => {
+    await env.installPackage(appPath, "lint-staged", true);
+    await env.runSolvroConfig(appPath, ["--prettier", "--force"]);
+
+    expect(JSON.parse(env.readFile(appPath, "package.json"))).toMatchObject({
+      devDependencies: { husky: expect.any(String) },
+      scripts: { prepare: "husky || true" },
+    });
+    env.writeFile(appPath, "example.json", '{"ok":true}');
+    const commit = await env.commitWithMessage(
+      appPath,
+      "chore: test formatting",
+    );
+    expect(commit.success, commit.output).toBe(true);
+    expect(env.readFile(appPath, "example.json")).toContain('"ok": true');
   });
 });
