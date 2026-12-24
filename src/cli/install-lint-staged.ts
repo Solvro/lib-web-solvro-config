@@ -1,9 +1,7 @@
 import assert from "node:assert";
-import { writeFile } from "node:fs/promises";
-import path from "node:path";
 
-import { projectRoot } from "../utils/git-root";
 import { PackageJson } from "../utils/package-json";
+import { writeHook } from "./install-husky";
 
 const packageJson = new PackageJson();
 
@@ -13,10 +11,7 @@ export const installLintStaged = async () => {
 
   assert.ok(packageJson.json !== null);
 
-  await writeFile(
-    path.join(projectRoot(), ".husky/pre-commit"),
-    `${packageJson.manager.localExecute} lint-staged\n`,
-  );
+  await writeHook("pre-commit", "lint-staged");
 
   packageJson.json["lint-staged"] = {
     "*": "prettier -w --ignore-unknown",
