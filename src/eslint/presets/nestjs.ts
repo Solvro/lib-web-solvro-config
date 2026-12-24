@@ -6,15 +6,23 @@ import { imports } from "../configs/imports";
 import { node } from "../configs/node";
 import { typescriptStrict } from "../configs/typescript-strict";
 import { unicorn } from "../configs/unicorn";
+import { GLOB_JS } from "../globs";
 
 export const nestjsPreset = async (): Promise<ConfigWithExtends[]> => {
   const hasSwagger = await isPackageListed("@nestjs/swagger");
 
+  // the first one registers the plugin, also for user overrides without `files`
+  const [base, recommended] = eslintNestJs.configs
+    .flatRecommended as ConfigWithExtends[];
+
   const nestjsConfig: ConfigWithExtends[] = hasSwagger
     ? ([
-        ...(eslintNestJs.configs.flatRecommended as ConfigWithExtends[]),
+        base,
         {
+          // some of these rules need type information, which JS files don't have
+          ignores: [GLOB_JS],
           rules: {
+            ...recommended.rules,
             "@darraghor/nestjs-typed/api-property-matches-property-optionality":
               "warn",
             "@darraghor/nestjs-typed/controllers-should-supply-api-tags":
