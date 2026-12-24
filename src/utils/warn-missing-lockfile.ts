@@ -1,6 +1,7 @@
 import * as p from "@clack/prompts";
 import c from "picocolors";
 
+import { installSpec } from "../cli/get-solvro-config-install-tag";
 import type { PackageManagerConfig } from "../constants";
 
 export const warnMissingLockfile = ({
@@ -17,7 +18,7 @@ ${c.white(`Sprawdź, czy ten projekt na pewno korzysta z menedżera pakietów ${
 ${c.white("Jeśli to się zgadza, zainstaluj najpierw zależności projektu i spróbuj ponownie:")}
 
 ${c.cyan(manager.installDependencies)}
-${c.cyan(`${manager.downloadExecute} @solvro/config@latest`)}`;
+${c.cyan(`${manager.downloadExecute} ${installSpec}`)}`;
 
   p.cancel(warningMessage);
 };
