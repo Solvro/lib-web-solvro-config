@@ -58,7 +58,7 @@ async function main() {
   const packageJson = new PackageJson();
   packageJson.verifyPackageManager();
   await packageJson.load(); // Project directory check
-  await packageJson.validateUserAgentConsistency();
+  packageJson.validateUserAgentConsistency();
 
   // Git clean check
   if (options.force !== true && !isGitClean()) {

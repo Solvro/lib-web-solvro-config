@@ -1,8 +1,14 @@
-export const pnpmSetupCi = ({
-  pnpmVersion = "10",
-}: { pnpmVersion?: string } = {}) => `
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+// without a version, the action takes it from packageManager in package.json
+export const pnpmSetupCi = ({ pnpmVersion }: { pnpmVersion?: string } = {}) => {
+  const versionInput =
+    pnpmVersion === undefined
+      ? ""
+      : `
         with:
-          version: ${pnpmVersion}
+          version: ${pnpmVersion}`;
+
+  return `
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6${versionInput}
 `;
+};
