@@ -79,10 +79,10 @@ async function main() {
   }
 
   // Peer dependencies check
-  if (
+  const requiresEslintUpdate =
     (await packageJson.hasPackage("eslint")) &&
-    !(await packageJson.doesSatisfy("eslint", "^10"))
-  ) {
+    !(await packageJson.doesSatisfy("eslint", "^10"));
+  if (requiresEslintUpdate) {
     const eslint = await packageJson.getPackageInfo("eslint");
     const versionInfo =
       eslint?.version == null
@@ -102,7 +102,6 @@ async function main() {
       p.cancel(errorRetry);
       process.exit(1);
     }
-    await packageJson.install("eslint", { dev: true, version: "^10" });
   }
 
   // Determine project type automatically
@@ -131,20 +130,16 @@ async function main() {
       }
     }
   }
-  if (!ALLOWED_CJS_PROJECT_TYPES.has(projectType)) {
-    const shouldSkipEsmConfirmation =
-      isNonInteractive || (await packageJson.isEsm());
-    if (!shouldSkipEsmConfirmation) {
-      const isConfirmed = await hasUserConfirmed({
-        message: `Twój projekt nie używa ESM (brak ${c.yellow('"type": "module"')} w package.json). Czy chcesz to dodać? (Wymagane by kontynuować)`,
-      });
+  const requiresEsm = !ALLOWED_CJS_PROJECT_TYPES.has(projectType);
+  if (requiresEsm && !isNonInteractive && !(await packageJson.isEsm())) {
+    const isConfirmed = await hasUserConfirmed({
+      message: `Twój projekt nie używa ESM (brak ${c.yellow('"type": "module"')} w package.json). Czy chcesz to dodać? (Wymagane by kontynuować)`,
+    });
 
-      if (!isConfirmed) {
-        p.cancel("Zmień projekt na ESM i spróbuj ponownie.");
-        process.exit(1);
-      }
+    if (!isConfirmed) {
+      p.cancel("Zmień projekt na ESM i spróbuj ponownie.");
+      process.exit(1);
     }
-    await packageJson.ensureEsm();
   }
 
   // Determine which tools to install
@@ -210,6 +205,13 @@ async function main() {
     }
 
     toolsToInstall = additionalTools;
+  }
+
+  if (requiresEslintUpdate) {
+    await packageJson.install("eslint", { dev: true, version: "^10" });
+  }
+  if (requiresEsm) {
+    await packageJson.ensureEsm();
   }
 
   // Install the base package

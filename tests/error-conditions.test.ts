@@ -1,7 +1,9 @@
 import { exec } from "node:child_process";
+import path from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { execSimple } from "./utils/exec-simple";
 import { TestEnvironment } from "./utils/test-environment";
 
 const execAsync = promisify(exec);
@@ -49,19 +51,22 @@ describe("Error Conditions and Edge Cases", () => {
   });
 
   describe("CLI Flag Validation", () => {
-    it("should fail when no tools are specified", async () => {
-      const appPath = await env.createNextjsApp("no-tools-app");
-      await env.installSolvroConfig(appPath);
-      await env.initGitRepo(appPath);
+    it("should fail without changing package.json when no tools are specified", async () => {
+      const appPath = await env.createSimpleProject("no-tools-app");
+      const manifest = JSON.stringify({
+        name: "no-tools-app",
+        type: "commonjs",
+      });
+      env.writeFile(appPath, "package.json", manifest);
 
-      try {
-        await env.runSolvroConfig(appPath, ["--force"]); // Only --force, no tools
-        expect.fail("Should have thrown an error");
-      } catch (error: any) {
-        expect(error.message || error.stdout || error.stderr).toContain(
-          "Nie wybrano żadnych narzędzi",
-        );
-      }
+      const cli = path.join(env.projectRoot, "dist/cli/index.js");
+      await expect(
+        execSimple("node", [cli, "--force"], {
+          cwd: appPath,
+          env: { npm_config_user_agent: `${env.packageManager.name}/10.0.0` },
+        }),
+      ).rejects.toThrow("Nie wybrano żadnych narzędzi");
+      expect(env.readFile(appPath, "package.json")).toBe(manifest);
     });
 
     it("should show help when --help is used", async () => {
