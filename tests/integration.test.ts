@@ -309,6 +309,7 @@ describe("Husky Integration Tests", () => {
       "--force",
     ]);
     expect(output).toContain("Konfiguracja zakończona pomyślnie");
+    expect(output).not.toContain("Dodaj husky do skryptu prepare");
 
     await expectGeneratedConfigToBeFormatted({
       env,
@@ -340,8 +341,12 @@ describe("Husky Integration Tests", () => {
     env.writeFile(appPath, "package.json", JSON.stringify(manifest));
     expect(env.fileExists(appPath, ".husky")).toBe(false);
 
-    await env.runSolvroConfig(appPath, ["--commitlint", "--force"]);
+    const output = await env.runSolvroConfig(appPath, [
+      "--commitlint",
+      "--force",
+    ]);
 
+    expect(output).toContain("Dodaj husky do skryptu prepare");
     expect(JSON.parse(env.readFile(appPath, "package.json"))).toMatchObject({
       scripts: { prepare: "echo custom-prepare" },
     });
