@@ -86,7 +86,7 @@ async function main() {
     const eslint = await packageJson.getPackageInfo("eslint");
     const versionInfo =
       eslint?.version == null
-        ? ""
+        ? ` Pakiet nie jest zainstalowany, a w package.json wpisano ${c.yellow(packageJson.getListedRange("eslint"))}.`
         : ` Obecnie zainstalowana jest wersja ${c.yellow(eslint.version)}.`;
     const errorMessage = `ESLint w wersji innej niż 10 nie jest wspierany.${versionInfo}`;
     const errorRetry = "Proszę zainstalować wersję 10 i spróbować ponownie.";
@@ -249,14 +249,14 @@ async function mainWrapper() {
   try {
     await main();
   } catch (error: unknown) {
-    if (process.env.NODE_ENV === "development") {
-      p.cancel("Unhandled error in main:");
-      console.error(error instanceof Error ? error.message : error);
-    } else {
-      p.log.error("Wystąpił nieoczekiwany błąd :(");
-      p.cancel(`Proszę zgłosić go twórcom: ${BUG_TRACKER_URL}`);
-    }
-    process.exit(1);
+    // for a failed command: the command, its exit code and all of its output;
+    // credentials in URLs are masked, because the output often ends up in a public issue
+    p.log.error(String(error).replaceAll(/:\/\/[^\s/]+@/g, "://***@"));
+    p.cancel(
+      `Jeśli to błąd w @solvro/config, zgłoś go twórcom: ${BUG_TRACKER_URL}`,
+    );
+    // not process.exit(), which cuts off a long output written to a pipe
+    process.exitCode = 1;
   }
 }
 
