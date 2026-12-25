@@ -1,21 +1,31 @@
 import * as p from "@clack/prompts";
+import { findUpSync } from "find-up-simple";
 import { getPackageInfo, isPackageListed, loadPackageJSON } from "local-pkg";
 import assert from "node:assert";
-import { stat, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getUserAgent } from "package-manager-detector/detect";
 import c from "picocolors";
 import * as semver from "semver";
 
 import type { PackageManager, PackageManagerConfig } from "../constants";
-import { PACKAGE_MANAGER_CONFIGS } from "../constants";
+import { LOCKS, PACKAGE_MANAGER_CONFIGS } from "../constants";
 import { $$ } from "./$$";
-import { projectRoot } from "./git-root";
+import { gitRoot, projectRoot } from "./git-root";
 import { isSupportedPackageManager } from "./is-supported-package-manager";
 import { runWithSpinner } from "./run-with-spinner";
 import { warnInconsistentUserAgent } from "./warn-inconsistent-user-agent";
 import { warnMissingLockfile } from "./warn-missing-lockfile";
 import { warnUnsupportedPackageManager } from "./warn-unsupported-package-manager";
+
+/** Directory of the closest lockfile in the repository; empty if there is none. */
+const lockfileDirectory = (lockfile: string) => {
+  // in a workspace it is in the workspace root; one above the repository
+  // (often a stray one in the home directory) does not count
+  const found = findUpSync(lockfile, { cwd: projectRoot(), stopAt: gitRoot() });
+  return found === undefined ? "" : path.dirname(found);
+};
 
 export class PackageJson {
   private _manager: PackageManagerConfig | null = null;
@@ -43,7 +53,7 @@ export class PackageJson {
   }
 
   /** Checks if the user agent is consistent with the project's package manager */
-  public async validateUserAgentConsistency() {
+  public validateUserAgentConsistency() {
     if (this.json?.packageManager != null) {
       const [detectedPackageManager] = this.json.packageManager.split("@", 1);
       if (detectedPackageManager !== this.manager.name) {
@@ -54,13 +64,25 @@ export class PackageJson {
         process.exit(1);
       }
     }
-    const lockfilePath = path.join(projectRoot(), this.manager.lockfile);
-    try {
-      await stat(lockfilePath);
-    } catch {
+    const directory = lockfileDirectory(this.manager.lockfile);
+    if (directory === "") {
       warnMissingLockfile({ manager: this.manager });
       process.exit(1);
     }
+    // these are all parents of the project, so a longer path is a closer one
+    const closer = Object.entries(LOCKS).find(
+      ([lockfile, manager]) =>
+        manager !== this.manager.name &&
+        lockfileDirectory(lockfile).length > directory.length,
+    );
+    if (closer === undefined) {
+      return;
+    }
+    warnInconsistentUserAgent({
+      userAgent: this.manager,
+      detectedPackageManager: closer[1],
+    });
+    process.exit(1);
   }
 
   // use a cached getter to avoid premature exits on importing a file with a toplevel construction
@@ -271,7 +293,9 @@ export class PackageJson {
       stop: "Wszystkie pakiety zainstalowane 😍",
       error: "Instalacja pakietów na świeżo nie powiodła się 🥶",
       callback: async () => {
-        await $$(command, options);
+        // npm ci started in a workspace removes the dependencies of the others
+        const cwd = lockfileDirectory(this.manager.lockfile);
+        await $$(command, options, { cwd });
       },
     });
   }
@@ -280,8 +304,22 @@ export class PackageJson {
    * Gets the pnpm major version from package.json packageManager field or user agent.
    * Falls back to version "10" if neither source is available.
    * Returns only the major version for CI stability.
+   *
+   * Returns undefined when the package.json in the repository root pins pnpm:
+   * pnpm/action-setup reads that file and fails if the workflow names any other
+   * version, even only the major one.
    */
-  async getPnpmVersion(): Promise<string> {
+  async getPnpmVersion(): Promise<string | undefined> {
+    const rootPackageJson = path.join(gitRoot(), "package.json");
+    if (existsSync(rootPackageJson)) {
+      const { packageManager } = JSON.parse(
+        await readFile(rootPackageJson, "utf8"),
+      ) as { packageManager?: string };
+      if (packageManager?.startsWith("pnpm@") === true) {
+        return undefined;
+      }
+    }
+
     await this.load();
 
     if (this.json?.packageManager?.startsWith("pnpm@") === true) {
