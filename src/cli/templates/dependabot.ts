@@ -1,7 +1,7 @@
-export const dependabot = () => `version: 2
+export const dependabot = (directory = "/") => `version: 2
 updates:
   - package-ecosystem: "npm"
-    directory: "/"
+    directory: "${directory}"
     schedule:
       interval: "daily"
     allow:

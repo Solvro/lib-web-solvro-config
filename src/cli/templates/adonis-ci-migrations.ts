@@ -1,15 +1,20 @@
 import type { PackageManagerConfig } from "../../constants";
 import { nodeSetupCi } from "./node-setup-ci";
+import { workingDirectoryCi } from "./working-directory-ci";
 
 export const adonisMigrationsCi = ({
   nodeVersion,
   manager,
   pnpmVersion,
+  directory = "",
+  cacheDependencyPath,
 }: {
   nodeVersion: string;
   manager: PackageManagerConfig;
   pnpmVersion?: string;
-}) => `name: Migration check
+  directory?: string;
+  cacheDependencyPath?: string;
+}) => `name: Migration check${directory && ` (${directory})`}
 
 on:
   pull_request:
@@ -20,7 +25,7 @@ on:
 
 permissions:
   contents: read
-
+${workingDirectoryCi(directory)}
 jobs:
   migration-check:
     runs-on: ubuntu-latest
@@ -45,7 +50,7 @@ jobs:
           - 5432:5432
 
     steps:
-${nodeSetupCi({ nodeVersion, manager, pnpmVersion })}
+${nodeSetupCi({ nodeVersion, manager, pnpmVersion, cacheDependencyPath })}
 
       - name: Install dependencies
         run: ${manager.cleanInstall}
