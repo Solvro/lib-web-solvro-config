@@ -25,6 +25,22 @@ const prettierConfigNames = [
 
 const packageJson = new PackageJson();
 
+/** Appends missing entries to .prettierignore, keeping whatever the user already has. */
+const ensurePrettierIgnore = async (root: string, entry: string) => {
+  const ignorePath = path.join(root, ".prettierignore");
+  const content = existsSync(ignorePath)
+    ? await fs.readFile(ignorePath, "utf8")
+    : "";
+
+  if (content.split("\n").some((line) => line.trim() === entry)) {
+    return;
+  }
+
+  const separator = content === "" || content.endsWith("\n") ? "" : "\n";
+  await fs.appendFile(ignorePath, `${separator}${entry}\n`);
+  p.log.step(`Dodano ${entry} do .prettierignore.`);
+};
+
 export const installPrettier = async (isNonInteractive = false) => {
   const root = projectRoot();
 
@@ -35,6 +51,11 @@ export const installPrettier = async (isNonInteractive = false) => {
     dev: true,
     version: ">=3",
   });
+
+  // Prettier already skips package-lock.json on its own, but not pnpm's lockfile
+  if (packageJson.manager.name === "pnpm") {
+    await ensurePrettierIgnore(root, packageJson.manager.lockfile);
+  }
 
   const prettierConfig = prettierConfigNames.find((configName) =>
     existsSync(path.join(root, configName)),
