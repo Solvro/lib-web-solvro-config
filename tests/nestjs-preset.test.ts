@@ -2,6 +2,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { TestEnvironment } from "./utils/test-environment";
 
+// a user override without `files` also applies to JS files
+const configWithOverride = `
+import { solvro } from '@solvro/config/eslint';
+
+export default solvro({
+  rules: {
+    '@darraghor/nestjs-typed/param-decorator-name-matches-route-param': 'warn',
+  },
+});
+`;
+
 describe("NestJS Preset Tests", () => {
   let env: TestEnvironment;
 
@@ -247,13 +258,15 @@ export class AppModule {}
 `;
 
       env.writeFile(appPath, "src/app.module.ts", appModuleContent);
+      env.writeFile(appPath, "eslint.config.mjs", configWithOverride);
 
       // Format the code
       const prettierResult = await env.runPrettier(appPath, true);
       expect(prettierResult.success).toBe(true);
 
       // Run ESLint - should pass with proper Swagger decorators
-      const eslintResult = await env.runESLint(appPath);
+      // the template's lint script covers only TS files, so add a JS one
+      const eslintResult = await env.runESLint(appPath, ["eslint.config.mjs"]);
       expect(eslintResult.success, eslintResult.output).toBe(true);
     });
   });
