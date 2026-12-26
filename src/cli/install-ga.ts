@@ -76,17 +76,6 @@ export const installGithubActions = async () => {
           "next typegen",
         );
       }
-      // https://github.com/Solvro/lib-web-solvro-config/issues/431
-      const isFormatScriptUpdated = await packageJson.updateScriptIfExists(
-        "format",
-        "prettier --write .",
-        'prettier --write "src/**/*.ts" "test/**/*.ts"',
-      );
-      if (!isFormatScriptUpdated) {
-        p.log.warning(
-          "Aktualizacja skryptu format została pominięta, ponieważ został on zmieniony lub nie istnieje. Ręcznie zaktualizuj skrypt format w package.json, aby formatował wszystkie pliki projektu, a nie tylko te w katalogach src i test.",
-        );
-      }
       break;
     }
     case "nestjs": {
@@ -107,7 +96,7 @@ export const installGithubActions = async () => {
       );
       if (!isFormatScriptUpdated) {
         p.log.warning(
-          "Aktualizacja skryptu format została pominięta, ponieważ został on zmieniony lub nie istnieje. Ręcznie zaktualizuj skrypt format w package.json, aby formatował wszystkie pliki projektu, a nie tylko te w katalogach src i test.",
+          "Aktualizacja skryptu format została pominięta, ponieważ został on zmieniony. Ręcznie zaktualizuj skrypt format w package.json, aby formatował wszystkie pliki projektu, a nie tylko te w katalogach src i test.",
         );
       }
       break;

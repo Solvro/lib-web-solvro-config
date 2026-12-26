@@ -9,6 +9,8 @@ export const $$ = (async (...arguments_: Parameters<ExecaScriptMethod>) => {
     const { $ } = await import("execa");
     cachedExeca = $({
       cwd: projectRoot(),
+      // one stream, so that an error appears where the command printed it
+      all: true,
     });
   }
   return cachedExeca(...arguments_);

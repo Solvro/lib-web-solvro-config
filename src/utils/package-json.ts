@@ -3,6 +3,7 @@ import { getPackageInfo, isPackageListed, loadPackageJSON } from "local-pkg";
 import assert from "node:assert";
 import { stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { getUserAgent } from "package-manager-detector/detect";
 import c from "picocolors";
 import * as semver from "semver";
@@ -94,7 +95,20 @@ export class PackageJson {
   }
 
   async getPackageInfo(package_: string) {
-    return getPackageInfo(package_);
+    // without a file to start from, the parent directory's node_modules is searched first;
+    // it has to be a URL, because # and ? in a plain path cut it short
+    const manifest = path.join(projectRoot(), "package.json");
+    return getPackageInfo(package_, {
+      paths: [pathToFileURL(manifest).href],
+    });
+  }
+
+  /** The version range listed in package.json, installed or not. */
+  getListedRange(package_: string): string | undefined {
+    return (
+      this.json?.devDependencies?.[package_] ??
+      this.json?.dependencies?.[package_]
+    );
   }
 
   async doesSatisfy(package_: string, version: string) {
@@ -104,10 +118,13 @@ export class PackageJson {
 
     const packageInfo = await this.getPackageInfo(package_);
 
-    return (
-      packageInfo?.version != null &&
-      semver.satisfies(packageInfo.version, version)
-    );
+    if (packageInfo?.version != null) {
+      return semver.satisfies(packageInfo.version, version);
+    }
+
+    // not installed: every version the listed range allows has to be a wanted one
+    const listedRange = semver.validRange(this.getListedRange(package_));
+    return listedRange != null && semver.subset(listedRange, version);
   }
 
   async isEsm() {
@@ -182,7 +199,7 @@ export class PackageJson {
 
   /** Replaces the existing script if it matches the expected value exactly. Prevents overwriting custom scripts that may have diverged from the original.
    *
-   * @returns `true` if the script was updated, `false` if it was not updated because the existing script did not exist or it did not match the expected value.
+   * @returns `false` if a custom script was left alone, `true` otherwise: it was updated, is already up to date or does not exist.
    */
   async updateScriptIfExists(
     name: string,
@@ -193,8 +210,9 @@ export class PackageJson {
 
     assert.ok(this.json !== null);
 
-    if (this.json.scripts?.[name] !== expectedScript) {
-      return false;
+    const current = this.json.scripts?.[name];
+    if (current !== expectedScript) {
+      return current === undefined || current === script;
     }
 
     await this.writeScript(name, script);
@@ -238,7 +256,9 @@ export class PackageJson {
       options.alwaysUpdate === true ||
       (options.version != null &&
         semver.validRange(options.version) != null &&
-        !(await this.doesSatisfy(package_, options.version)))
+        // a listed range which fits does not mean that the package is installed
+        ((await this.getPackageInfo(package_)) == null ||
+          !(await this.doesSatisfy(package_, options.version))))
     )) {
       return;
     }
