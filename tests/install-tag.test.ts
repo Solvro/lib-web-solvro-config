@@ -21,9 +21,14 @@ describe("getSolvroConfigInstallTag", () => {
   });
 });
 
-it.each(Object.values(PACKAGE_MANAGER_CONFIGS))(
-  "keeps the beta channel in $name hints and updates",
-  ({ name, lockfile, downloadExecute }) => {
+it.each(
+  Object.values(PACKAGE_MANAGER_CONFIGS).flatMap((manager) => [
+    { ...manager, version: "4.1.0-beta.1", tag: "beta", updatesTo: "beta" },
+    { ...manager, version: "4.1.0", tag: "latest", updatesTo: "^4.1.0" },
+  ]),
+)(
+  "keeps the $tag channel in $name hints and updates",
+  ({ name, lockfile, downloadExecute, version, tag, updatesTo }) => {
     const cwd = fs.mkdtempSync(path.join(tmpdir(), "solvro-tag-"));
     onTestFinished(() => fs.rmSync(cwd, { recursive: true }));
     const cli = path.join(cwd, "cli/dist/cli/index.js");
@@ -35,7 +40,7 @@ it.each(Object.values(PACKAGE_MANAGER_CONFIGS))(
     );
     fs.writeFileSync(
       path.join(cwd, "cli/package.json"),
-      JSON.stringify({ type: "module", version: "4.1.0-beta.1" }),
+      JSON.stringify({ type: "module", version }),
     );
     const manifest = path.join(cwd, "package.json");
     const project = {
@@ -65,7 +70,7 @@ it.each(Object.values(PACKAGE_MANAGER_CONFIGS))(
       const hint = run(manager);
       expect(hint.status).toBe(1);
       expect(hint.stdout + hint.stderr).toContain(
-        `${downloadExecute} @solvro/config@beta`,
+        `${downloadExecute} @solvro/config@${tag}`,
       );
     }
 
@@ -74,7 +79,7 @@ it.each(Object.values(PACKAGE_MANAGER_CONFIGS))(
     const update = run(name);
     expect(update.status, update.stdout + update.stderr).toBe(0);
     expect(fs.readFileSync(commands, "utf8")).toContain(
-      "-D @solvro/config@beta",
+      `-D @solvro/config@${updatesTo}\n`,
     );
 
     project.devDependencies["@solvro/config"] = "file:../config.tgz";

@@ -11,7 +11,7 @@ import { PackageJson } from "../utils/package-json";
 import { printIntro } from "../utils/print-intro";
 import { printOutro } from "../utils/print-outro";
 import { cliVersion, installTag } from "./get-solvro-config-install-tag";
-import { installCommitLint } from "./install-commitlint";
+import { COMMITLINT_VERSION, installCommitLint } from "./install-commitlint";
 import { installEslint } from "./install-eslint";
 import { installGithubActions } from "./install-ga";
 import { installHusky } from "./install-husky";
@@ -219,12 +219,24 @@ async function main() {
     packageJson.json?.devDependencies?.["@solvro/config"] ??
     packageJson.json?.dependencies?.["@solvro/config"];
   const isLocalConfig = /^(?:file|link|workspace):/.test(configSpec ?? "");
-  await packageJson.install("@solvro/config", {
-    dev: true,
-    version: installTag,
-    alwaysUpdate:
-      !isLocalConfig && (installTag === "beta" || !isNonInteractive),
-  });
+  if (!isLocalConfig) {
+    await packageJson.install("@solvro/config", {
+      dev: true,
+      // "latest" can be a newer major version, which does not fit this CLI
+      version: installTag === "beta" ? installTag : `^${version ?? ""}`,
+      alwaysUpdate: true,
+    });
+  }
+
+  // The rules in @solvro/config need commitlint 21.3, and commitlint 21 cannot
+  // read the config of 4.0 and older. Keep the two in step, even if commitlint
+  // is not selected.
+  if (await packageJson.hasPackage("@commitlint/cli")) {
+    await packageJson.install("@commitlint/cli", {
+      dev: true,
+      version: COMMITLINT_VERSION,
+    });
+  }
 
   // Install selected tools
   if (toolsToInstall.includes("eslint")) {
