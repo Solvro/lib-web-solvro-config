@@ -9,8 +9,14 @@ const root = projectRoot();
 
 const packageJson = new PackageJson();
 
+// with an older commitlint, config-conventional 21.3.0 rejects every commit
+export const COMMITLINT_VERSION = "^21.3.0";
+
 export const installCommitLint = async () => {
-  await packageJson.install("@commitlint/cli", { version: "^21", dev: true });
+  await packageJson.install("@commitlint/cli", {
+    version: COMMITLINT_VERSION,
+    dev: true,
+  });
 
   await writeFile(
     path.join(root, ".husky/commit-msg"),
