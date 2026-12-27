@@ -10,6 +10,7 @@ import { isNonInteractive } from "../utils/is-non-interactive";
 import { PackageJson } from "../utils/package-json";
 import { printIntro } from "../utils/print-intro";
 import { printOutro } from "../utils/print-outro";
+import { warnOldRootCommitlint } from "../utils/warn-old-root-commitlint";
 import { cliVersion, installTag } from "./get-solvro-config-install-tag";
 import { installCommitLint } from "./install-commitlint";
 import { installEslint } from "./install-eslint";
@@ -255,6 +256,7 @@ async function main() {
   if (toolsToInstall.includes("prettier")) {
     await packageJson.localExecute("prettier", "--write", "package.json");
   }
+  await warnOldRootCommitlint(packageJson.manager);
 
   printOutro();
 }

@@ -101,6 +101,59 @@ describe.each(Object.values(PACKAGE_MANAGER_CONFIGS))(
   },
 );
 
+it.each([
+  { state: "older than the rules", commitlint: "21.0.1", isWarned: true },
+  { state: "newer than the rules", commitlint: "99.0.0", isWarned: false },
+  {
+    state: "older, but with its own rules in the root",
+    commitlint: "21.0.1",
+    rootRules: "21.0.0",
+    isWarned: false,
+  },
+  {
+    state: "older, but not in a workspace",
+    commitlint: "21.0.1",
+    appLockfile: "package-lock.json",
+    isWarned: false,
+  },
+])(
+  "warns only about a root commitlint which rejects commits ($state)",
+  ({ commitlint, rootRules, appLockfile, isWarned }) => {
+    const { root, app, run } = createRepository(PACKAGE_MANAGER_CONFIGS.npm);
+    fs.writeFileSync(path.join(root, "package-lock.json"), "");
+    if (appLockfile !== undefined) {
+      fs.writeFileSync(path.join(app, appLockfile), "");
+    }
+    const installed = { cli: commitlint, "config-conventional": rootRules };
+    for (const [name, version] of Object.entries(installed)) {
+      if (version !== undefined) {
+        const directory = path.join(root, "node_modules/@commitlint", name);
+        fs.mkdirSync(directory, { recursive: true });
+        fs.writeFileSync(
+          path.join(directory, "package.json"),
+          JSON.stringify({ version }),
+        );
+      }
+    }
+    // Only this package sees its dependencies, as in pnpm.
+    fs.mkdirSync(path.join(app, "node_modules/@solvro"), { recursive: true });
+    fs.symlinkSync(
+      path.resolve("."),
+      path.join(app, "node_modules/@solvro/config"),
+      "junction",
+    );
+
+    const result = run();
+
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    // both, because commitlint 21 does not work with an old @solvro/config
+    const warning = "@commitlint/cli@latest razem z @solvro/config@";
+    expect(stripVTControlCharacters(result.stdout).includes(warning)).toBe(
+      isWarned,
+    );
+  },
+);
+
 it("does not print git errors for a project without a repository", () => {
   const { root, app, run } = createRepository(PACKAGE_MANAGER_CONFIGS.npm);
   fs.rmSync(path.join(root, ".git"), { recursive: true });
