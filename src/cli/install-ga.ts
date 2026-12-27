@@ -58,19 +58,23 @@ export const installGithubActions = async () => {
     }
     case "react": {
       const isUsingNextJs = await packageJson.isNextJs();
+      // `next typegen` was added in Next.js 15.5, older versions fail on it
+      const hasNextTypegen =
+        isUsingNextJs && !(await packageJson.doesSatisfy("next", "<15.5.0"));
 
       await fs.writeFile(
         path.join(ghWorkflowsDirectory, "ci.yml"),
         reactCi({
           nodeVersion,
           withCommitlint: isWithCommitlint,
+          withTypegen: hasNextTypegen,
           usingNextJs: isUsingNextJs,
           manager,
           pnpmVersion,
         }),
       );
 
-      if (isUsingNextJs) {
+      if (hasNextTypegen) {
         await packageJson.addScriptIfNotExists(
           "types:generate",
           "next typegen",

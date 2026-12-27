@@ -9,3 +9,13 @@ export const nextJsCi = ({ manager }: { manager: PackageManagerConfig }) => `
           restore-keys: |
             \${{ runner.os }}-nextjs-\${{ hashFiles('**/${manager.lockfile}') }}-
 `;
+
+export const nextJsTypesCi = ({
+  manager,
+}: {
+  manager: PackageManagerConfig;
+}) => `
+      - name: Generate types
+        run: ${manager.runScript} types:generate
+        if: always()
+`;
