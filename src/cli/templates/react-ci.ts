@@ -2,6 +2,7 @@ import type { PackageManagerConfig } from "../../constants";
 import { commitLintCi } from "./commit-lint-ci";
 import { nextJsCi } from "./nextjs-ci";
 import { nodeSetupCi } from "./node-setup-ci";
+import { workingDirectoryCi } from "./working-directory-ci";
 
 export const reactCi = ({
   nodeVersion,
@@ -9,13 +10,17 @@ export const reactCi = ({
   manager,
   usingNextJs,
   pnpmVersion,
+  directory = "",
+  cacheDependencyPath,
 }: {
   nodeVersion: string;
   withCommitlint: boolean;
   manager: PackageManagerConfig;
   usingNextJs: boolean;
   pnpmVersion?: string;
-}) => `name: CI
+  directory?: string;
+  cacheDependencyPath?: string;
+}) => `name: CI${directory && ` (${directory})`}
 
 on:
   push:
@@ -25,13 +30,13 @@ on:
 
 permissions:
   contents: read
-
+${workingDirectoryCi(directory)}
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-${nodeSetupCi({ nodeVersion, manager, pnpmVersion })}
-${usingNextJs ? nextJsCi({ manager }) : ""}
+${nodeSetupCi({ nodeVersion, manager, pnpmVersion, cacheDependencyPath })}
+${usingNextJs ? nextJsCi({ manager, directory }) : ""}
       - name: Install dependencies
         run: ${manager.cleanInstall}
 ${withCommitlint ? commitLintCi({ manager }) : ""}

@@ -5,10 +5,12 @@ export const nodeSetupCi = ({
   nodeVersion,
   manager,
   pnpmVersion,
+  cacheDependencyPath,
 }: {
   nodeVersion: string;
   manager: PackageManagerConfig;
   pnpmVersion?: string;
+  cacheDependencyPath?: string;
 }) => `\
       - name: Checkout
         uses: actions/checkout@v7
@@ -19,4 +21,9 @@ ${manager.name === "pnpm" ? pnpmSetupCi({ pnpmVersion }) : ""}
         uses: actions/setup-node@v7
         with:
           node-version: ${nodeVersion}
-          cache: "${manager.name}"`;
+          cache: "${manager.name}"${
+            cacheDependencyPath === undefined
+              ? ""
+              : `
+          cache-dependency-path: "${cacheDependencyPath}"`
+          }`;

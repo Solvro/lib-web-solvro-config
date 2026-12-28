@@ -3,6 +3,7 @@ import { describe, expect, it, test } from "vitest";
 import { adonisCi } from "../src/cli/templates/adonis-ci";
 import { adonisMigrationsCi } from "../src/cli/templates/adonis-ci-migrations";
 import { commitLintCi } from "../src/cli/templates/commit-lint-ci";
+import { dependabot } from "../src/cli/templates/dependabot";
 import { nestjsCi } from "../src/cli/templates/nestjs-ci";
 import { nextJsCi } from "../src/cli/templates/nextjs-ci";
 import { nodeSetupCi } from "../src/cli/templates/node-setup-ci";
@@ -271,6 +272,41 @@ describe("CI Template Generation Tests", () => {
       expect(pnpmTemplate).toContain("pnpm run");
       expect(pnpmTemplate).toContain("Setup pnpm");
       expect(pnpmTemplate).not.toContain("npm ci");
+    });
+  });
+
+  describe("App in a subdirectory", () => {
+    const options = {
+      nodeVersion: "22",
+      withCommitlint: false,
+      manager: getCurrentPackageManager(),
+      directory: "apps/web",
+      cacheDependencyPath: "pnpm-lock.yaml",
+    };
+
+    test.each([
+      ["React", "CI", reactCi({ ...options, usingNextJs: false })],
+      ["NestJS", "CI", nestjsCi(options)],
+      ["Adonis", "CI", adonisCi(options)],
+      ["Adonis migration", "Migration check", adonisMigrationsCi(options)],
+    ])("should run the %s workflow in the app", (_, name, result) => {
+      expect(result).toContain(`name: ${name} (apps/web)\n`);
+      expect(result).toContain(
+        '\ndefaults:\n  run:\n    working-directory: "apps/web"\n\njobs:',
+      );
+      expect(result).toContain(
+        '\n          cache-dependency-path: "pnpm-lock.yaml"',
+      );
+    });
+
+    test("should cache the Next.js build of the app", () => {
+      expect(reactCi({ ...options, usingNextJs: true })).toContain(
+        "path: ${{ github.workspace }}/apps/web/.next/cache",
+      );
+    });
+
+    test("should point Dependabot to the given directory", () => {
+      expect(dependabot("/frontend")).toContain('directory: "/frontend"');
     });
   });
 

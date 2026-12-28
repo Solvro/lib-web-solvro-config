@@ -1,9 +1,11 @@
 import * as p from "@clack/prompts";
+import { findUpSync } from "find-up-simple";
+import assert from "node:assert";
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 
-import { gitRoot, projectRoot } from "../utils/git-root";
+import { gitRoot, projectPath, projectRoot } from "../utils/git-root";
 import { PackageJson } from "../utils/package-json";
 import { adonisCi } from "./templates/adonis-ci";
 import { adonisMigrationsCi } from "./templates/adonis-ci-migrations";
@@ -22,7 +24,20 @@ export const installGithubActions = async () => {
   await fs.mkdir(ghWorkflowsDirectory, { recursive: true });
 
   const type = await packageJson.getProjectType();
-  const manager = packageJson.manager;
+  // in a workspace the lockfile is above the project
+  const lockfile = findUpSync(packageJson.manager.lockfile, {
+    cwd: projectDirectory,
+  });
+  assert.ok(lockfile !== undefined);
+  // npm ci started in a workspace skips the dependencies of the root package.json
+  const manager =
+    packageJson.manager.name === "npm" &&
+    path.dirname(lockfile) !== projectDirectory
+      ? {
+          ...packageJson.manager,
+          cleanInstall: "npm ci --include-workspace-root",
+        }
+      : packageJson.manager;
   const nodeVersion = process.versions.node;
 
   // Get pnpm version dynamically when using pnpm
@@ -30,6 +45,20 @@ export const installGithubActions = async () => {
     manager.name === "pnpm" ? await packageJson.getPnpmVersion() : undefined;
 
   const isWithCommitlint = await packageJson.hasPackage("@commitlint/cli");
+
+  const directory = projectPath();
+  // two apps of one repository need two workflows
+  const fileSuffix = directory && `-${directory.replaceAll("/", "-")}`;
+
+  const lockfilePath = path
+    .relative(gitDirectory, lockfile)
+    .replaceAll(path.sep, "/");
+  // setup-node looks for the lockfile in the repository root unless told otherwise
+  const cacheDependencyPath = directory === "" ? undefined : lockfilePath;
+  const dependabotDirectory = path.posix.join(
+    "/",
+    path.posix.dirname(lockfilePath),
+  );
 
   switch (type) {
     case "adonis": {
@@ -41,18 +70,26 @@ export const installGithubActions = async () => {
       }
 
       await fs.writeFile(
-        path.join(ghWorkflowsDirectory, "ci.yml"),
+        path.join(ghWorkflowsDirectory, `ci${fileSuffix}.yml`),
         adonisCi({
           nodeVersion,
           withCommitlint: isWithCommitlint,
           manager,
           pnpmVersion,
+          directory,
+          cacheDependencyPath,
         }),
       );
 
       await fs.writeFile(
-        path.join(ghWorkflowsDirectory, "db.yml"),
-        adonisMigrationsCi({ nodeVersion, manager, pnpmVersion }),
+        path.join(ghWorkflowsDirectory, `db${fileSuffix}.yml`),
+        adonisMigrationsCi({
+          nodeVersion,
+          manager,
+          pnpmVersion,
+          directory,
+          cacheDependencyPath,
+        }),
       );
       break;
     }
@@ -60,13 +97,15 @@ export const installGithubActions = async () => {
       const isUsingNextJs = await packageJson.isNextJs();
 
       await fs.writeFile(
-        path.join(ghWorkflowsDirectory, "ci.yml"),
+        path.join(ghWorkflowsDirectory, `ci${fileSuffix}.yml`),
         reactCi({
           nodeVersion,
           withCommitlint: isWithCommitlint,
           usingNextJs: isUsingNextJs,
           manager,
           pnpmVersion,
+          directory,
+          cacheDependencyPath,
         }),
       );
 
@@ -91,12 +130,14 @@ export const installGithubActions = async () => {
     }
     case "nestjs": {
       await fs.writeFile(
-        path.join(ghWorkflowsDirectory, "ci.yml"),
+        path.join(ghWorkflowsDirectory, `ci${fileSuffix}.yml`),
         nestjsCi({
           nodeVersion,
           withCommitlint: isWithCommitlint,
           manager,
           pnpmVersion,
+          directory,
+          cacheDependencyPath,
         }),
       );
       // https://github.com/Solvro/lib-web-solvro-config/issues/431
@@ -121,7 +162,7 @@ export const installGithubActions = async () => {
   if (!existsSync(path.join(gitDirectory, ".github/dependabot.yml"))) {
     await fs.writeFile(
       path.join(gitDirectory, ".github/dependabot.yml"),
-      dependabot(),
+      dependabot(dependabotDirectory),
     );
   }
 

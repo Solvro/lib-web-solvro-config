@@ -1,18 +1,23 @@
 import type { PackageManagerConfig } from "../../constants";
 import { commitLintCi } from "./commit-lint-ci";
 import { nodeSetupCi } from "./node-setup-ci";
+import { workingDirectoryCi } from "./working-directory-ci";
 
 export const nestjsCi = ({
   nodeVersion,
   withCommitlint,
   manager,
   pnpmVersion,
+  directory = "",
+  cacheDependencyPath,
 }: {
   nodeVersion: string;
   withCommitlint: boolean;
   manager: PackageManagerConfig;
   pnpmVersion?: string;
-}) => `name: CI
+  directory?: string;
+  cacheDependencyPath?: string;
+}) => `name: CI${directory && ` (${directory})`}
 
 on:
   push:
@@ -22,12 +27,12 @@ on:
 
 permissions:
   contents: read
-
+${workingDirectoryCi(directory)}
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-${nodeSetupCi({ nodeVersion, manager, pnpmVersion })}
+${nodeSetupCi({ nodeVersion, manager, pnpmVersion, cacheDependencyPath })}
 
       - name: Install dependencies
         run: ${manager.cleanInstall}
