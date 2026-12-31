@@ -1,3 +1,5 @@
+export { LOCKS } from "package-manager-detector/constants";
+
 export type PackageManager = "npm" | "pnpm";
 
 export interface PackageManagerConfig {

@@ -19,7 +19,11 @@ describe("CI Template Generation Tests", () => {
   describe("Node Setup CI Template", () => {
     test("should generate correct setup", () => {
       const manager = getCurrentPackageManager();
-      const result = nodeSetupCi({ nodeVersion: "22", manager });
+      const result = nodeSetupCi({
+        nodeVersion: "22",
+        manager,
+        pnpmVersion: "10",
+      });
 
       expect(result).toContain("uses: actions/checkout@");
       expect(result).toContain("uses: actions/setup-node@");
@@ -46,11 +50,12 @@ describe("CI Template Generation Tests", () => {
   });
 
   describe("PNPM Setup CI Template", () => {
-    it("should generate pnpm setup with default version", () => {
+    it("should leave the version to the action when none is given", () => {
       const result = pnpmSetupCi();
       expect(result).toContain("Setup pnpm");
       expect(result).toContain("uses: pnpm/action-setup@");
-      expect(result).toContain("version: 10");
+      expect(result).not.toContain("with:");
+      expect(result).not.toContain("version:");
     });
 
     test.each([["9"], ["10"], ["11"]])(

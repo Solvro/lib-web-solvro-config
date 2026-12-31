@@ -14,6 +14,8 @@ export const gitRoot = () => {
   try {
     const rootDirectory = execSync("git rev-parse --show-toplevel", {
       cwd: projectRoot(),
+      // without this, git's "not a git repository" shows up in the CLI output
+      stdio: "pipe",
     });
     return rootDirectory.toString().trim();
   } catch {
