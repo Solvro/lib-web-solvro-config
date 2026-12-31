@@ -1,17 +1,19 @@
 import type { PackageManagerConfig } from "../../constants";
 import { commitLintCi } from "./commit-lint-ci";
-import { nextJsCi } from "./nextjs-ci";
+import { nextJsCi, nextJsTypesCi } from "./nextjs-ci";
 import { nodeSetupCi } from "./node-setup-ci";
 
 export const reactCi = ({
   nodeVersion,
   withCommitlint,
+  withTypegen = false,
   manager,
   usingNextJs,
   pnpmVersion,
 }: {
   nodeVersion: string;
   withCommitlint: boolean;
+  withTypegen?: boolean;
   manager: PackageManagerConfig;
   usingNextJs: boolean;
   pnpmVersion?: string;
@@ -38,7 +40,7 @@ ${withCommitlint ? commitLintCi({ manager }) : ""}
       - name: Check formatting
         run: ${manager.runScript} format:check
         if: always()
-
+${withTypegen ? nextJsTypesCi({ manager }) : ""}
       - name: Lint code
         run: ${manager.runScript} lint
         if: always()
